@@ -1,0 +1,80 @@
+-- 1. Creación de la Base de Datos
+CREATE DATABASE IF NOT EXISTS parcial_itech DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE parcial_itech;
+
+-- ========================================================
+-- 2. TABLA: paises (Punto 16)
+-- ========================================================
+CREATE TABLE IF NOT EXISTS paises (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Insertar países iniciales para el componente dinámico select
+INSERT INTO paises (nombre) VALUES 
+('Panamá'),
+('Costa Rica'),
+('Colombia'),
+('Ecuador'),
+('México')
+ON DUPLICATE KEY UPDATE nombre=nombre;
+
+-- ========================================================
+-- 3. TABLA: areas_interes (Punto 16)
+-- ========================================================
+CREATE TABLE IF NOT EXISTS areas_interes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Insertar los temas tecnológicos disponibles en el formulario
+INSERT INTO areas_interes (nombre) VALUES 
+('Cloud Computing'),
+('Big Data'),
+('Desarrollo Móvil'),
+('Ciberseguridad'),
+('IoT'),
+('Machine Learning'),
+('DevOps'),
+('Python')
+ON DUPLICATE KEY UPDATE nombre=nombre;
+
+-- ========================================================
+-- 4. TABLA: inscriptores (Puntos 1 al 12, 14 y 20)
+-- ========================================================
+CREATE TABLE IF NOT EXISTS inscriptores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    identidad VARCHAR(50) NOT NULL UNIQUE,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    edad INT NOT NULL,
+    sexo ENUM('M', 'F', 'Otro') NOT NULL,
+    pais_residencia_id INT NOT NULL,
+    nacionalidad VARCHAR(100) NOT NULL,
+    correo VARCHAR(150) NOT NULL UNIQUE,
+    celular VARCHAR(30) NOT NULL,
+    observaciones TEXT NULL,
+    firma_digital TEXT NOT NULL, -- Almacena el Hash/Firma OpenSSL para Auditoría
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Clave Foránea hacia Países
+    FOREIGN KEY (pais_residencia_id) REFERENCES paises(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    
+    -- Restricciones CHECK corregidas y compatibles con MariaDB / MySQL (image_65babd.png)
+    CONSTRAINT chk_edad CHECK (edad >= 1),
+    CONSTRAINT chk_correo_formato CHECK (REGEXP_LIKE(correo, '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$')),
+    CONSTRAINT chk_celular_numerico CHECK (REGEXP_LIKE(celular, '^[0-9+ -]+$'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ========================================================
+-- 5. TABLA INTERMEDIA: inscriptor_temas (Relación M:N - Punto 17)
+-- ========================================================
+CREATE TABLE IF NOT EXISTS inscriptor_temas (
+    inscriptor_id INT NOT NULL,
+    area_interes_id INT NOT NULL,
+    PRIMARY KEY (inscriptor_id, area_interes_id),
+    
+    -- Claves foráneas con borrado en cascada para mantener la integridad referencial
+    FOREIGN KEY (inscriptor_id) REFERENCES inscriptores(id) ON DELETE CASCADE,
+    FOREIGN KEY (area_interes_id) REFERENCES areas_interes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
